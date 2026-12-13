@@ -1,0 +1,11 @@
+# Gerado em uso ou pelos testes
+logs/
+tests/capturas/
+tests/ui-fixture/
+tests/test-data-*/
+# Build
+stage/
+dist/
+*.exe
+# Gerador antigo (ps2exe); a distribuição agora é pelo instalador
+Gerar-EXE.bat

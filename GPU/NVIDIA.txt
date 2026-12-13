@@ -1,0 +1,20 @@
+﻿NVIDIA — escolhas por jogo, sem importação automática
+
+O ViegaPost não aplica mais perfis globais .nip. Os arquivos antigos são mantidos somente para a recuperação de backups legados (padrões, não originais).
+- Prefira driver oficial adequado ao modelo; em notebook, considere o pacote OEM.
+- Confira a taxa do monitor no Windows. Não force uma receita universal de V-Sync/VRR.
+- Se o jogo oferece Reflex, consulte a documentação do jogo e compare as opções.
+- Baixa latência no driver depende da API, do jogo e do gargalo; configure por aplicativo.
+- Filtragem em alto desempenho pode reduzir qualidade visual. Sem percentual de FPS garantido.
+- Preferir desempenho máximo pode elevar consumo e calor. Não é recomendado globalmente.
+- CUDA Force P2 State não é alterado pelo ViegaPost; não extrapole opções CUDA para todos os jogos.
+- DDU/NVCleanstall não são etapas obrigatórias de uma instalação normal.
+Fonte: https://www.nvidia.com/content/Control-Panel-Help/vLatest/en-us/mergedProjects/nv3d/Manage_3D_Settings_%28reference%29.htm
+
+MEÇA E GUARDE O ESTADO ANTERIOR
+- Mesmo jogo, cena, resolução e driver; compare várias execuções antes/depois.
+- Use PresentMon para frametimes. FPS médio, latência e estabilidade são métricas diferentes.
+- Anote/exporte os valores antes de mudar. Restaurar padrões não recupera sua personalização.
+- Não desative a GPU integrada por rotina: ela pode servir a vídeo, monitores ou ao notebook.
+- XMP/EXPO/DOCP exige compatibilidade e teste de estabilidade; não é correção automática.
+- Não use 'Load Optimized Defaults' como desfazer de uma única alteração da BIOS.

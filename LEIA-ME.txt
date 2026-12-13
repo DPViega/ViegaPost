@@ -1,0 +1,63 @@
+VIEGA POST 2.4.0 - pos-formatacao do Windows
+
+Abra viega-post.bat. O aplicativo pede administrador. Mantenha catalogo.json,
+assets e GPU na mesma pasta do script. Tudo comeca desmarcado.
+
+A aba recomendada oferece ate quatro escolhas condicionais. Leia cada card;
+aplique somente o que precisa. Nao ha promessa de FPS ou ganho universal.
+Verificar estado apenas consulta. Reverter tenta restaurar os originais salvos
+e conserva falhas pendentes. Reverta a sessao antes de misturar ajustes manuais.
+
+Backups: %ProgramData%\ViegaPost. Logs: pasta logs do aplicativo.
+Um ponto de restauracao nao e backup de documentos. Remocao de apps e limpeza
+podem perder dados; algumas escolhas manuais nao tem recuperacao exata.
+Backups antigos nao recuperam informacoes que a versao anterior nao registrou.
+Use a mesma conta administrativa: HKCU e instalacoes por usuario dependem dela.
+
+Apps: 87 entradas nas categorias. Ajustes/acoes: 204. Planos: 27 manuais.
+RAMMap, WinDbg, paginas de Inicializacao/Tela/Armazenamento e relatorio de bateria
+ajudam a investigar necessidades; nao sao boosts automaticos.
+
+Detalhes, fontes e limites: docs\RELATORIO-2.1.0.md.
+Testes isolados: powershell -NoProfile -File tests\Test-ViegaPost.ps1
+Teste de construcao WPF: powershell -NoProfile -STA -File tests\Smoke-UI.ps1
+Esses testes nao aplicam otimizacoes; criam apenas arquivos locais de teste.
+
+Gerar-EXE.bat e opcional, usa/instala ps2exe. Nao foi executado nesta revisao.
+Se compilar, o EXE ainda precisa do catalogo e das pastas assets e GPU.
+Antes de distribuir: homologar aplicacao, reinicio e reversao em VM descartavel
+e em PCs representativos. Os testes de logica nao substituem essa homologacao.
+
+
+
+MANUTENCAO (2.2.0)
+Menu INICIO > Manutencao. Limpeza libera espaco em disco; nao aumenta FPS.
+- Analisar mede sem apagar; tudo comeca desmarcado; limpeza e SEM VOLTA.
+- Itens: Windows\Temp (7 dias), Windows Update antigo, Otimizacao de Entrega,
+  WinSxS (sem /ResetBase), MEMORY.DMP antigo (minidumps ficam), WER, logs.
+- Temp do usuario e Lixeira: Sensor de Armazenamento (diario, Lixeira 30 dias,
+  Downloads nunca). Valores antigos guardados; botao Voltar como estava.
+- Automatico (opcional): tarefas em Agendador > ViegaPost. Limpeza tenta a cada
+  30 min, so com PC ocioso 10 min, na tomada e sem jogo. Checagem diaria somente
+  leitura; notifica so o que mudou. Executor em %ProgramData%\ViegaPost\manutencao\bin.
+- Fora de proposito: Prefetch, limpar RAM, cache de navegador, logs de eventos.
+Teste: powershell -NoProfile -File tests\Test-Manutencao.ps1
+
+
+INTERFACE (2.3.0)
+Menu com 6 secoes: Inicio, Apps, Otimizacao, Energia, Manutencao, Ferramentas.
+Cada secao tem abas no topo. Inicio mostra o PC, o estado e os proximos passos.
+Modo Simples (padrao) esconde as abas avancadas de Otimizacao; troque no Inicio
+ou em "+ abas avancadas". Busca e filtros valem para a aba aberta.
+A barra de selecao so aparece com algo marcado; o console abre sozinho quando
+algo roda (botao Mostrar console na faixa de baixo).
+Capturas sem abrir a janela: powershell -STA -File tests\Captura-UI.ps1
+
+
+INSTALADOR E ATUALIZACAO (2.4.0)
+Instale pelo ViegaPost-Setup-x.y.z.exe (github.com/DPViega/ViegaPost/releases).
+Ao abrir, o app consulta o GitHub e avisa quando ha versao nova; um clique baixa,
+confere o SHA-256 e reinstala. Ferramentas > Verificar atualizacoes faz na hora.
+Copia de desenvolvimento (pasta com .git) nao se atualiza sozinha: use git pull.
+Ponto de restauracao: se outro programa desligou a Restauracao do Sistema, o app
+avisa antes e oferece reativar (com volta em Voltar ajustes ao padrao).

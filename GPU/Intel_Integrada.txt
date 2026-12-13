@@ -1,0 +1,15 @@
+﻿INTEL INTEGRADA — uso, energia e memória
+
+- Confira a GPU atribuída ao jogo nas Configurações do Windows.
+- Observe pressão de memória, temperatura e energia. Não assuma canais ativos pela quantidade de módulos.
+- Prefira configuração OEM em notebooks; driver genérico não é automaticamente melhor.
+- Mantenha economia da tela e suspensão; altere somente para investigar sintoma reproduzido.
+- XeSS/FSR e resolução menor trocam qualidade por desempenho quando o jogo suporta.
+
+MEÇA E GUARDE O ESTADO ANTERIOR
+- Mesmo jogo, cena, resolução e driver; compare várias execuções antes/depois.
+- Use PresentMon para frametimes. FPS médio, latência e estabilidade são métricas diferentes.
+- Anote/exporte os valores antes de mudar. Restaurar padrões não recupera sua personalização.
+- Não desative a GPU integrada por rotina: ela pode servir a vídeo, monitores ou ao notebook.
+- XMP/EXPO/DOCP exige compatibilidade e teste de estabilidade; não é correção automática.
+- Não use 'Load Optimized Defaults' como desfazer de uma única alteração da BIOS.

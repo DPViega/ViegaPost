@@ -1,0 +1,15 @@
+﻿AMD INTEGRADA — investigar limites antes de ajustar
+
+- Observe memória disponível e carga CPU/GPU durante o jogo.
+- Quantidade de módulos não prova canais ativos; confirme na documentação do equipamento.
+- Não reserve uma quantidade fixa de UMA para todos os PCs; preserve o padrão OEM salvo necessidade documentada.
+- Redução de resolução/FSR pode trocar qualidade por desempenho em jogos suportados. Compare a imagem e o frametime.
+- Para Anti-Lag e exportação de configurações, consulte AMD_Dedicada.txt; não há escrita automática no driver.
+
+MEÇA E GUARDE O ESTADO ANTERIOR
+- Mesmo jogo, cena, resolução e driver; compare várias execuções antes/depois.
+- Use PresentMon para frametimes. FPS médio, latência e estabilidade são métricas diferentes.
+- Anote/exporte os valores antes de mudar. Restaurar padrões não recupera sua personalização.
+- Não desative a GPU integrada por rotina: ela pode servir a vídeo, monitores ou ao notebook.
+- XMP/EXPO/DOCP exige compatibilidade e teste de estabilidade; não é correção automática.
+- Não use 'Load Optimized Defaults' como desfazer de uma única alteração da BIOS.

@@ -1,0 +1,19 @@
+﻿AMD — configurações oficiais e evidência por jogo
+
+O ViegaPost não escreve KMD_DeLagEnabled/KMD_ChillEnabled: efeito não homologado por versão de driver.
+- Configure Anti-Lag pelo AMD Software quando suportado; ele pode reduzir latência em certas cargas.
+- Anti-Lag e Chill são escolhas conflitantes; não desligue economia sem considerar consumo.
+- Quando disponível, Snap Settings exporta/importa configurações no painel. Isso não implica uma CLI pública.
+- Prefira perfil por jogo. Não force resolução dinâmica, geração de quadros ou undervolt globalmente.
+- Confira taxa do monitor e FreeSync se compatível. Não há receita única para todos os jogos.
+- Use driver oficial/OEM adequado à placa e ao notebook.
+Fontes: https://www.amd.com/en/resources/support-articles/faqs/DH3-003.html
+https://www.amd.com/en/resources/support-articles/faqs/DH3-033.html
+
+MEÇA E GUARDE O ESTADO ANTERIOR
+- Mesmo jogo, cena, resolução e driver; compare várias execuções antes/depois.
+- Use PresentMon para frametimes. FPS médio, latência e estabilidade são métricas diferentes.
+- Anote/exporte os valores antes de mudar. Restaurar padrões não recupera sua personalização.
+- Não desative a GPU integrada por rotina: ela pode servir a vídeo, monitores ou ao notebook.
+- XMP/EXPO/DOCP exige compatibilidade e teste de estabilidade; não é correção automática.
+- Não use 'Load Optimized Defaults' como desfazer de uma única alteração da BIOS.

@@ -1,0 +1,84 @@
+name: Publicar versão
+
+# Roda quando uma tag vX.Y.Z é enviada. Confere a versão, roda os testes,
+# gera o instalador e o ZIP portátil, calcula os SHA-256 e cria a Release.
+# O app instalado consulta essa Release para se atualizar.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir versão da tag
+        shell: powershell
+        run: |
+          $tag = '${{ github.ref_name }}'.TrimStart('v')
+          $m = Select-String -Path ViegaPost.ps1 -Pattern "^\`$VersaoApp = '([^']+)'" | Select-Object -First 1
+          if (-not $m) { throw 'VersaoApp não encontrada em ViegaPost.ps1' }
+          $v = $m.Matches[0].Groups[1].Value
+          if ($v -ne $tag) { throw "A tag ($tag) não bate com VersaoApp ($v). Atualize ViegaPost.ps1 antes de criar a tag." }
+          "VP_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Testes (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $erros = 0
+          Get-ChildItem -Recurse -Include *.ps1,*.psm1 | ForEach-Object {
+            $t = $null; $e = $null
+            [void][Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$t, [ref]$e)
+            if ($e.Count) { $erros++; Write-Host "::error file=$($_.Name)::$($e[0].Message)" }
+          }
+          if ($erros) { throw "$erros arquivo(s) com erro de sintaxe" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Manutencao.ps1
+          if ($LASTEXITCODE) { throw 'Test-Manutencao falhou' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Atualizador.ps1
+          if ($LASTEXITCODE) { throw 'Test-Atualizador falhou' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-ViegaPost.ps1 | Select-String '"Passed"|"Failed"'
+          if ($LASTEXITCODE) { throw 'Test-ViegaPost falhou' }
+          powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Smoke-UI.ps1
+          if ($LASTEXITCODE) { throw 'Smoke-UI falhou' }
+
+      - name: Montar pacote
+        shell: powershell
+        run: |
+          $stage = Join-Path $PWD 'stage'
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          foreach ($i in 'ViegaPost.ps1','catalogo.json','LEIA-ME.txt','viega-post.bat','assets','GPU','Manutencao','Atualizacao','docs') {
+            Copy-Item -Path $i -Destination $stage -Recurse
+          }
+          New-Item -ItemType Directory -Path dist | Out-Null
+          Compress-Archive -Path "$stage\*" -DestinationPath "dist\ViegaPost-$env:VP_VERSION-portatil.zip"
+
+      - name: Gerar instalador (Inno Setup)
+        shell: powershell
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          if (-not (Test-Path $iscc)) { throw 'ISCC.exe não encontrado' }
+          & $iscc "/DAppVersion=$env:VP_VERSION" "/DStageDir=$PWD\stage" instalador\ViegaPost.iss
+          if ($LASTEXITCODE) { throw "ISCC terminou com código $LASTEXITCODE" }
+
+      - name: SHA-256
+        shell: powershell
+        run: |
+          $linhas = Get-ChildItem dist -File | Sort-Object Name | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" }
+          [IO.File]::WriteAllText((Join-Path $PWD 'dist\SHA256SUMS.txt'), (($linhas -join "`n") + "`n"))
+          Get-Content dist\SHA256SUMS.txt
+
+      - name: Criar Release
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notas = "docs\notas\v$env:VP_VERSION.md"
+          $ghArgs = @('release', 'create', '${{ github.ref_name }}') + @((Get-ChildItem dist -File).FullName) + @('--title', "ViegaPost $env:VP_VERSION")
+          if (Test-Path $notas) { $ghArgs += @('--notes-file', $notas) } else { $ghArgs += @('--generate-notes') }
+          gh @ghArgs
+          if ($LASTEXITCODE) { throw 'gh release create falhou' }

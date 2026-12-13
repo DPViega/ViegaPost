@@ -1,0 +1,13 @@
+﻿GUIAS DE GPU
+
+Abra NVIDIA.txt, AMD_Dedicada.txt, AMD_Integrada.txt, Intel_Dedicada.txt ou Intel_Integrada.txt nesta pasta conforme seu hardware.
+O ViegaPost não importa perfis nem altera o driver ao abrir este guia.
+Confira GPU e driver nas Configurações do Windows/Gerenciador de Dispositivos.
+
+MEÇA E GUARDE O ESTADO ANTERIOR
+- Mesmo jogo, cena, resolução e driver; compare várias execuções antes/depois.
+- Use PresentMon para frametimes. FPS médio, latência e estabilidade são métricas diferentes.
+- Anote/exporte os valores antes de mudar. Restaurar padrões não recupera sua personalização.
+- Não desative a GPU integrada por rotina: ela pode servir a vídeo, monitores ou ao notebook.
+- XMP/EXPO/DOCP exige compatibilidade e teste de estabilidade; não é correção automática.
+- Não use 'Load Optimized Defaults' como desfazer de uma única alteração da BIOS.
