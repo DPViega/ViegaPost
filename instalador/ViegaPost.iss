@@ -8,7 +8,8 @@
   #define StageDir "..\stage"
 #endif
 #define PS "{sys}\WindowsPowerShell\v1.0\powershell.exe"
-#define PSArgs "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File ""{app}\ViegaPost.ps1"""
+; Aspas simples no #define: o "" de dentro chega ao [Icons]/[Run] como aspas escapadas.
+#define PSArgs '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File ""{app}\ViegaPost.ps1""'
 
 [Setup]
 AppId={{7BB88DBE-42AB-4786-BA2D-DA4AB84756C2}
