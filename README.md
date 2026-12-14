@@ -158,4 +158,8 @@ O script roda os testes, atualiza a versão, cria o commit e a tag e envia tudo.
 
 As decisões seguem documentação e medições, não listas populares de tweaks: a documentação da Microsoft, [AtlasOS](https://github.com/Atlas-OS/Atlas), [Win11Debloat](https://github.com/Raphire/Win11Debloat), as [pesquisas do djdallmann](https://github.com/djdallmann/GamingPCSetup) e o [PresentMon](https://github.com/GameTechDev/PresentMon). Aparecer nessas fontes não basta para um ajuste entrar no app: ele precisa ter efeito explicável. Detalhes em [`docs/RELATORIO-2.1.0.md`](docs/RELATORIO-2.1.0.md).
 
+## Licença
+
+Código sob a licença [MIT](LICENSE). As fontes e os planos de energia de terceiros mantêm as licenças e a autoria originais: veja [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+
 <p align="center"><sub>Feito por <a href="https://github.com/DPViega">Viega</a> · fontes Sora e JetBrains Mono (SIL OFL)</sub></p>
