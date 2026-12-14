@@ -8,7 +8,7 @@
 
 $ErrorActionPreference = 'Continue'
 $NomeApp   = 'VIEGA POST'
-$VersaoApp = '2.4.0'
+$VersaoApp = '2.4.1'
 
 # ---------------------------------------------------------------------------
 # Pasta base (funciona como .ps1 e como .exe gerado pelo ps2exe)
