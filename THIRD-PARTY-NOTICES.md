@@ -9,6 +9,34 @@ A licença MIT em [`LICENSE`](LICENSE) vale para o código e a documentação do
 | Sora, © The Sora Project Authors | `assets/fonts/Sora-*.ttf` | [`assets/fonts/OFL-Sora.txt`](assets/fonts/OFL-Sora.txt) |
 | JetBrains Mono, © The JetBrains Mono Project Authors | `assets/fonts/JetBrainsMono-*.ttf` | [`assets/fonts/OFL-JetBrainsMono.txt`](assets/fonts/OFL-JetBrainsMono.txt) |
 
+## ResetExplode (MIT)
+
+Partes de `Diagnostico/` (contador de erros de hardware, saúde dos discos e teste de rede) foram adaptadas de C# para PowerShell a partir do [ResetExplode](https://github.com/GustavoReset/ResetExplode).
+
+```
+MIT License
+
+Copyright (c) 2026 Gustavo (GustavoReset)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Planos de energia de terceiros (`assets/planos/*.pow`)
 
 Os planos abaixo foram exportados das ferramentas e sistemas citados. **Não são cobertos pela licença MIT do ViegaPost**: pertencem aos respectivos autores, e o ViegaPost só os disponibiliza para importação, com o nome e a origem de cada um. Se você é autor de um deles e não quer que ele seja distribuído aqui, abra uma *issue* e ele sai na versão seguinte.

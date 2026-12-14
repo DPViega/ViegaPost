@@ -1408,7 +1408,13 @@
       "padrao": false,
       "autoElegivel": false,
       "evidencia": "Sem ganho universal comprovado. Use apenas para um problema reproduzido e compare desempenho, estabilidade e consumo.",
-      "obsReverter": "Use Desfazer este item para os valores registrados e reinicie quando indicado. Falhas ficam pendentes."
+      "obsReverter": "Use Desfazer este item para os valores registrados e reinicie quando indicado. Falhas ficam pendentes.",
+      "bloquearSe": [
+        {
+          "cpu": "x3d2ccd",
+          "motivo": "Ryzen X3D com dois CCDs (7900X3D, 7950X3D, 9900X3D, 9950X3D): a AMD usa a Xbox Game Bar, o Game Mode e o plano Equilibrado para mandar o jogo aos núcleos com 3D V-Cache. Sem isso o FPS pode CAIR."
+        }
+      ]
     },
     {
       "id": "HAGS",
@@ -1508,6 +1514,23 @@
       "autoElegivel": false,
       "evidencia": "Mudança funcional ou de preferência. Ganho de desempenho não validado neste PC; não há promessa de FPS.",
       "obsReverter": "Use Desfazer este item para os valores registrados e reinicie quando indicado. Falhas ficam pendentes."
+    },
+    {
+      "id": "VMP_Desligar",
+      "aba": "Windows",
+      "grupo": "Desempenho",
+      "nome": "Desativar a Plataforma de Máquina Virtual (VMP)",
+      "desc": "A Microsoft cita a VMP, junto com a Integridade de Memória, entre o que pode pesar em jogos no Windows 11. Só desliga o recurso de virtualização usado por WSL, Android e algumas VMs.",
+      "recomendado": "PC só de jogos que não usa WSL, Docker, Android para Windows nem máquinas virtuais. Meça antes e depois.",
+      "evitar": "Você usa WSL/Docker, Windows Sandbox, emuladores Android ou VMs (Hyper-V). Alguns anti-cheats não ligam para isso, mas recursos de segurança baseados em virtualização podem depender dela.",
+      "impacto": "baixo",
+      "risco": "médio",
+      "reiniciar": true,
+      "reversivel": false,
+      "padrao": false,
+      "obsReverter": "Ative de novo em \"Ativar ou desativar recursos do Windows\" > Plataforma de Máquina Virtual e reinicie.",
+      "autoElegivel": false,
+      "evidencia": "Microsoft Support: \"Options to optimize gaming performance in Windows 11\" cita VMP e Integridade de Memória. Ganho depende do PC; meça."
     },
     {
       "id": "MenuRapido",
@@ -3174,7 +3197,7 @@
       ],
       "desc": "Loja e biblioteca do Game Pass no PC.",
       "recomendado": "Quem só joga pela Steam/Epic.",
-      "evitar": "Game Pass, jogos da Microsoft Store, Minecraft, Forza, Halo. A remoção alcança todos os usuários e o provisionamento para novos perfis. Faça backup dos dados locais antes.",
+      "evitar": "Game Pass, jogos da Microsoft Store, Minecraft, Forza, Halo. A remoção alcança todos os usuários e o provisionamento para novos perfis. Faça backup dos dados locais antes. Também pode afetar o Advanced Shader Delivery (shaders já compilados, carregamento até 95% mais rápido em jogos compatíveis), que depende dos serviços de jogos do Xbox.",
       "impacto": "nenhum",
       "risco": "médio",
       "reiniciar": false,
@@ -3223,7 +3246,13 @@
       ],
       "autoElegivel": false,
       "evidencia": "Remover libera espaço; só reduz carga se o app realmente estava ativo. Nenhum ganho geral de FPS comprovado.",
-      "obsReverter": "Não há restauração exata pelo app. Reinstalar não recupera necessariamente dados ou configurações."
+      "obsReverter": "Não há restauração exata pelo app. Reinstalar não recupera necessariamente dados ou configurações.",
+      "bloquearSe": [
+        {
+          "cpu": "x3d2ccd",
+          "motivo": "Ryzen X3D com dois CCDs (7900X3D, 7950X3D, 9900X3D, 9950X3D): a AMD usa a Xbox Game Bar, o Game Mode e o plano Equilibrado para mandar o jogo aos núcleos com 3D V-Cache. Sem isso o FPS pode CAIR."
+        }
+      ]
     },
     {
       "id": "Deb_EmailCalendario",
@@ -3641,7 +3670,7 @@
       ],
       "desc": "Componentes de login da conta Xbox usados DENTRO dos jogos.",
       "recomendado": "Só quem não joga nada com conta Microsoft/Xbox.",
-      "evitar": "Minecraft, Forza, Halo, Sea of Thieves, Game Pass e alguns jogos da Steam/Epic com login Xbox param de logar. A remoção alcança todos os usuários e o provisionamento para novos perfis. Faça backup dos dados locais antes.",
+      "evitar": "Minecraft, Forza, Halo, Sea of Thieves, Game Pass e alguns jogos da Steam/Epic com login Xbox param de logar. A remoção alcança todos os usuários e o provisionamento para novos perfis. Faça backup dos dados locais antes. Também pode afetar o Advanced Shader Delivery (shaders já compilados, carregamento até 95% mais rápido em jogos compatíveis), que depende dos serviços de jogos do Xbox.",
       "impacto": "nenhum",
       "risco": "alto",
       "reiniciar": false,
@@ -4429,7 +4458,13 @@
       ],
       "autoElegivel": false,
       "evidencia": "Mudança funcional ou de preferência. Ganho de desempenho não validado neste PC; não há promessa de FPS.",
-      "obsReverter": "Use Desfazer este item para os valores registrados e reinicie quando indicado. Falhas ficam pendentes."
+      "obsReverter": "Use Desfazer este item para os valores registrados e reinicie quando indicado. Falhas ficam pendentes.",
+      "bloquearSe": [
+        {
+          "cpu": "x3d2ccd",
+          "motivo": "Ryzen X3D com dois CCDs (7900X3D, 7950X3D, 9900X3D, 9950X3D): a AMD usa a Xbox Game Bar, o Game Mode e o plano Equilibrado para mandar o jogo aos núcleos com 3D V-Cache. Sem isso o FPS pode CAIR."
+        }
+      ]
     },
     {
       "id": "Atlas_Rastreio",
@@ -4461,7 +4496,7 @@
       "aba": "Atlas",
       "grupo": "Avançado (risco alto)",
       "nome": "Desativar proteções Spectre/Meltdown do processador",
-      "desc": "Desativa algumas mitigações do processador. Reduz proteção contra vulnerabilidades. Efeito de desempenho depende de CPU e carga; não há ganho universal.",
+      "desc": "Desativa algumas mitigações do processador. Reduz proteção contra vulnerabilidades. Efeito de desempenho depende de CPU e carga; não há ganho universal. Medição pública: no Ryzen 7000 (Zen 4), desligar as mitigações deixou o processador MAIS LENTO (Phoronix, Linux). Em CPUs novas o ganho tende a ser nulo ou negativo.",
       "recomendado": "Não recomendado para uso normal, inclusive jogos. Só investigação especializada em ambiente controlado.",
       "evitar": "PC de trabalho, com senhas, banco ou dados sensíveis. Abre brecha para programas maliciosos lerem memória.",
       "impacto": "baixo",
@@ -4771,7 +4806,7 @@
       "nome": "Serviços Xbox Live",
       "desc": "Login, saves na nuvem e rede do Xbox.",
       "recomendado": "Quem só joga pela Steam/Epic.",
-      "evitar": "Game Pass, jogos da Microsoft Store, conquistas Xbox, Minecraft Bedrock, Forza, Halo.",
+      "evitar": "Game Pass, jogos da Microsoft Store, conquistas Xbox, Minecraft Bedrock, Forza, Halo. Também pode afetar o Advanced Shader Delivery (shaders já compilados, carregamento até 95% mais rápido em jogos compatíveis), que depende dos serviços de jogos do Xbox.",
       "impacto": "nenhum",
       "risco": "médio",
       "reiniciar": true,

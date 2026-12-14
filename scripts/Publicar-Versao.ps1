@@ -15,7 +15,7 @@ $txt = [IO.File]::ReadAllText($arq)
 $atual = [regex]::Match($txt, "(?m)^\`$VersaoApp = '([^']+)'").Groups[1].Value
 if ([version]$Versao -le [version]$atual) { throw "A versão nova ($Versao) precisa ser maior que a atual ($atual)." }
 
-foreach ($t in 'Test-Manutencao.ps1', 'Test-Atualizador.ps1') {
+foreach ($t in 'Test-Manutencao.ps1', 'Test-Atualizador.ps1', 'Test-Checkup.ps1', 'Test-Diagnostico.ps1') {
     powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $raiz "tests\$t")
     if ($LASTEXITCODE) { throw "$t falhou; nada foi publicado." }
 }

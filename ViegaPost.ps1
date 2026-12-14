@@ -931,6 +931,12 @@ $Trabalhador = {
             'PowerThrottling' {
                 Set-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling' 'PowerThrottlingOff' 1
             }
+            'VMP_Desligar' {
+                $r = Executar 'dism.exe' @('/online', '/disable-feature', '/featurename:VirtualMachinePlatform', '/norestart')
+                Log "    DISM terminou (código $($r.Codigo))."
+                if (@(0, 3010) -notcontains [int]$r.Codigo) { throw "O DISM não desativou a Plataforma de Máquina Virtual (código $($r.Codigo))." }
+                $sync.Reiniciar = $true
+            }
             'IntegridadeMemoria' {
                 Set-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' 'Enabled' 0
                 Set-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard' 'EnableVirtualizationBasedSecurity' 0
@@ -1823,11 +1829,20 @@ function NaColuna($elemento, [int]$coluna) { [System.Windows.Controls.Grid]::Set
 $BuildWindows = 0
 try { $BuildWindows = [int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuildNumber } catch {}
 $EhWin10 = ($BuildWindows -gt 0 -and $BuildWindows -lt 22000)
+$NomeCPU = ''
+$script:AchadosCheckup = @()
+try { $NomeCPU = ([string](Get-CimInstance Win32_Processor -ErrorAction Stop | Select-Object -First 1).Name).Trim() } catch {}
+Import-Module (Join-Path $Base 'Checkup\Checkup.psm1') -Force
+function BloqueioHardware($obj) {
+    if (-not $obj -or -not $obj.PSObject.Properties['bloquearSe']) { return $null }
+    return (Test-VCKBloqueio $obj.bloquearSe $NomeCPU)
+}
 function SemPlaca($obj) {
     if (-not $obj -or -not $obj.gpu -or $null -eq $script:GpusPC) { return $false }
     return -not (@($script:GpusPC | Where-Object { $_.Fabricante -eq [string]$obj.gpu }).Count)
 }
 function IncompativelOS($obj) {
+    if (BloqueioHardware $obj) { return $true }
     if (SemPlaca $obj) { return $true }
     if (-not $obj -or -not $obj.so -or $BuildWindows -eq 0) { return $false }
     return (($obj.so -eq '11' -and $EhWin10) -or ($obj.so -eq '10' -and -not $EhWin10))
@@ -2225,6 +2240,8 @@ function NovoCardAjuste($aj) {
         elseif ($inst -eq $false) { [void]$selos.Children.Add((NovoSelo 'NÃO ESTÁ NO PC' 'neutro')) }
     }
     if ($aj.aba -eq 'Atlas' -or $aj.atlas) { [void]$selos.Children.Add((NovoSelo 'ATLAS' 'info')) }
+    $motivoBloq = BloqueioHardware $aj
+    if ($motivoBloq) { [void]$selos.Children.Add((NovoSelo 'NÃO USE NESTE PROCESSADOR' 'perigo')); $cb.IsEnabled = $false; $cb.IsChecked = $false; $cb.ToolTip = $motivoBloq }
     if (SemPlaca $aj) { [void]$selos.Children.Add((NovoSelo "SEM PLACA $(([string]$aj.gpu).ToUpper()) NESTE PC" 'aviso')); $cb.IsEnabled = $false; $cb.ToolTip = "Este PC não tem placa $($aj.gpu)." }
     elseif ($aj.gpu) { [void]$selos.Children.Add((NovoSelo "SÓ $(([string]$aj.gpu).ToUpper())" 'neutro')) }
     if ($aj.so) {
@@ -2238,6 +2255,7 @@ function NovoCardAjuste($aj) {
 
     if ($aj.recomendado) { [void]$sp.Children.Add((LinhaAviso 0xE73E (Pincel 'Success') 'Recomendado: ' $aj.recomendado)) }
     if ($aj.evitar)      { [void]$sp.Children.Add((LinhaAviso 0xE7BA (Pincel 'Warning') 'Evite se: ' $aj.evitar)) }
+    if ($motivoBloq)     { [void]$sp.Children.Add((LinhaAviso 0xE7BA (Pincel 'Warning') 'Bloqueado neste PC: ' $motivoBloq)) }
     if ($aj.evidencia) { [void]$sp.Children.Add((LinhaAviso 0xE946 (Pincel 'Slate') 'Evidência: ' $aj.evidencia)) }
     if ($aj.obsReverter) { [void]$sp.Children.Add((LinhaAviso 0xE7A7 (Pincel 'Slate') 'Para desfazer: ' $aj.obsReverter)) }
 
@@ -2928,6 +2946,7 @@ $Paineis[$NomeAuto] = New-Object System.Windows.Controls.StackPanel
 TituloSecao 'Manutenção'
 . (Join-Path $Base 'Manutencao\Painel.ps1')
 Import-Module (Join-Path $Base 'Atualizacao\Atualizador.psm1') -Force
+Import-Module (Join-Path $Base 'Diagnostico\Diagnostico.psm1') -Force
 $Caixas[$NomeManut] = New-Object System.Collections.ArrayList
 $Subtitulos[$NomeManut] = 'Limpeza segura de arquivos antigos (espaço em disco, não FPS) e checagem diária do que o Windows desfaz. Nada começa ligado.'
 NovoItemNav $NomeManut 0xE90F
@@ -3071,6 +3090,16 @@ $FerrPonto.Sub.Text = 'Rede de segurança do sistema antes de mudanças. Não re
 $FerrPadrao = NovaFerramenta 'Voltar ajustes ao padrão' 0xE7A7
 $FerrDiag = NovaFerramenta 'Diagnóstico de travamentos' 0xEBE8
 $FerrDiag.Sub.Text = 'Tela azul, tela preta e reinícios: lê os eventos e aponta ajustes suspeitos.'
+$FerrCheckup = NovaFerramenta 'Checkup do PC' 0xE9D9
+$FerrCheckup.Sub.Text = 'Memória no XMP, BIOS, microcode, chipset, X3D, VBS e Modo de Jogo. Só lê.'
+$FerrHw = NovaFerramenta 'Erros de hardware' 0xE7BA
+$FerrHw.Sub.Text = 'Erros WHEA e reinícios do driver de vídeo nos últimos 7 dias. Só lê.'
+$FerrDiscos = NovaFerramenta 'Saúde dos discos' 0xEDA2
+$FerrDiscos.Sub.Text = 'S.M.A.R.T., desgaste, temperatura e erros de cada disco. Só lê.'
+$FerrRede = NovaFerramenta 'Teste de rede' 0xE968
+$FerrRede.Sub.Text = 'Latência, jitter, perda, DNS, velocidade e bufferbloat (~30 s).'
+$FerrApps = NovaFerramenta 'Atualizar apps instalados' 0xE896
+$FerrApps.Sub.Text = 'Atualiza pelo winget os programas que têm versão nova.'
 $FerrLogs = NovaFerramenta 'Pasta de logs' 0xE8B7
 $FerrLogs.Sub.Text = 'Tudo que o app executou, um arquivo por sessão.'
 $FerrLogs.Botao.Add_Click({ $p = Join-Path $Base 'logs'; [void][IO.Directory]::CreateDirectory($p); Start-Process explorer.exe -ArgumentList ('"' + $p + '"') })
@@ -3325,6 +3354,12 @@ function AtualizarInicio {
     $passos = New-Object System.Collections.ArrayList
     if ($script:Atualizacao) {
         [void]$passos.Add(@{ T = "Nova versão $($script:Atualizacao.Versao) disponível"; X = "Você tem a $VersaoApp. A atualização mantém seus backups e ajustes."; B = 'Atualizar'; A = { OfertarAtualizacao }; P = $true })
+    }
+    $achCk = @($script:AchadosCheckup | Where-Object { $_ -and $_.Nivel -ne 'info' })
+    if ($achCk.Count) {
+        $prim = $achCk | Sort-Object { if ($_.Nivel -eq 'alerta') { 0 } else { 1 } } | Select-Object -First 1
+        $extra = if ($achCk.Count -gt 1) { " (+$($achCk.Count - 1) no checkup)" } else { '' }
+        [void]$passos.Add(@{ T = "$($prim.Titulo)$extra"; X = $prim.Texto; B = 'Ver checkup'; A = { MostrarCheckup }; P = $true; Al = ($prim.Nivel -eq 'alerta') })
     }
     if ($avisos.Count) {
         [void]$passos.Add(@{ T = "A checagem encontrou $($avisos.Count) alerta(s)"; X = (@($avisos | Select-Object -First 2 | ForEach-Object { $_.titulo }) -join ' · '); B = 'Ver'; A = { MostrarCategoria $NomeManut }; P = $true; Al = $true })
@@ -3747,6 +3782,136 @@ $FerrPadrao.Botao.Add_Click({
 })
 
 # ---------------------------------------------------------------------------
+# Diagnósticos e checkup (rodam em segundo plano; só leem o sistema)
+# ---------------------------------------------------------------------------
+$script:AchadosCheckup = @()
+$ModDiag = Join-Path $Base 'Diagnostico\Diagnostico.psm1'
+$ModCheck = Join-Path $Base 'Checkup\Checkup.psm1'
+function MostrarRelatorio([string]$titulo, $cards, [string]$rodape = '') {
+    $cards = @($cards | Where-Object { $_ })
+    $w = New-Object System.Windows.Window
+    $w.Title = $titulo; $w.Width = 720; $w.SizeToContent = 'Height'; $w.MaxHeight = [Math]::Min(820, [System.Windows.SystemParameters]::WorkArea.Height - 40)
+    $w.WindowStyle = 'None'; $w.AllowsTransparency = $true; $w.Background = [System.Windows.Media.Brushes]::Transparent; $w.ResizeMode = 'NoResize'; $w.ShowInTaskbar = $false
+    $w.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe UI')
+    $borda = New-Object System.Windows.Controls.Border
+    $borda.Background = Cor '#1C2128'; $borda.BorderBrush = Cor '#2F3640'; $borda.BorderThickness = Esp 1 1 1 1
+    $borda.CornerRadius = New-Object System.Windows.CornerRadius(14); $borda.Margin = Esp 18 18 18 18; $borda.Padding = Esp 24 20 24 18
+    $dock = New-Object System.Windows.Controls.DockPanel
+    $topo = NovoTexto $titulo 18 (Pincel 'OffWhite'); $topo.FontFamily = $FonteTitulo; $topo.FontWeight = 'Bold'; $topo.Margin = Esp 0 0 0 12
+    [System.Windows.Controls.DockPanel]::SetDock($topo, 'Top'); [void]$dock.Children.Add($topo)
+    $bts = New-Object System.Windows.Controls.StackPanel; $bts.Orientation = 'Horizontal'; $bts.HorizontalAlignment = 'Right'; $bts.Margin = Esp 0 14 0 0
+    [System.Windows.Controls.DockPanel]::SetDock($bts, 'Bottom'); [void]$dock.Children.Add($bts)
+    $bCopiar = New-Object System.Windows.Controls.Button; $bCopiar.Content = 'Copiar relatório'; $bCopiar.Style = $janela.FindResource('BtnFantasma'); $bCopiar.Height = 38; $bCopiar.Margin = Esp 0 0 10 0
+    $txtCopia = ConvertTo-VDGTexto $titulo $cards
+    $bCopiar.Tag = $txtCopia
+    $bCopiar.Add_Click({ try { [System.Windows.Clipboard]::SetText([string]$this.Tag); $this.Content = 'Copiado' } catch {} })
+    $bFechar = New-Object System.Windows.Controls.Button; $bFechar.Content = 'Fechar'; $bFechar.Style = $janela.FindResource('BtnPrimario'); $bFechar.Height = 38; $bFechar.Padding = Esp 22 0 22 0
+    $bFechar.Add_Click({ [System.Windows.Window]::GetWindow($this).Close() })
+    [void]$bts.Children.Add($bCopiar); [void]$bts.Children.Add($bFechar)
+    $sv = New-Object System.Windows.Controls.ScrollViewer; $sv.VerticalScrollBarVisibility = 'Auto'
+    $pilha = New-Object System.Windows.Controls.StackPanel
+    $cores = @{ ok = '#2ECC71'; aviso = '#FFB020'; critico = '#FF5C5C'; semdados = '#8A8F98' }
+    foreach ($c in $cards) {
+        $cor = $cores[[string]$c.Veredito]; if (-not $cor) { $cor = '#8A8F98' }
+        $b = New-Object System.Windows.Controls.Border
+        $b.Background = Cor '#161B22'; $b.BorderBrush = Cor '#262C35'; $b.BorderThickness = Esp 1 1 1 1; $b.CornerRadius = New-Object System.Windows.CornerRadius(10)
+        $b.Padding = Esp 16 12 16 12; $b.Margin = Esp 0 0 0 10
+        $sp = New-Object System.Windows.Controls.StackPanel
+        $g = NovaGrade @('*', 'Auto')
+        $t = NovoTexto ([string]$c.Titulo) 14 (Pincel 'OffWhite'); $t.FontWeight = 'SemiBold'; $t.TextWrapping = 'Wrap'
+        $selo = New-Object System.Windows.Controls.Border; $selo.CornerRadius = New-Object System.Windows.CornerRadius(5); $selo.Padding = Esp 8 2 8 2
+        $selo.Background = Cor ('#26' + $cor.Substring(1)); $selo.BorderBrush = Cor $cor; $selo.BorderThickness = Esp 1 1 1 1; $selo.VerticalAlignment = 'Top'; $selo.Margin = Esp 10 0 0 0
+        $ts = NovoTexto ([string]$c.Selo) 10 (Cor $cor); $ts.FontFamily = $FonteMono; $ts.FontWeight = 'Bold'; $selo.Child = $ts
+        [void]$g.Children.Add((NaColuna $t 0)); [void]$g.Children.Add((NaColuna $selo 1)); [void]$sp.Children.Add($g)
+        if ($c.Meta) { $m = NovoTexto ([string]$c.Meta) 11 (Pincel 'Slate'); $m.FontFamily = $FonteMono; $m.Margin = Esp 0 3 0 0; $m.TextWrapping = 'Wrap'; [void]$sp.Children.Add($m) }
+        if ($c.Motivos) { $mo = NovoTexto ([string]$c.Motivos) 12.5 (Cor '#C9CDD3'); $mo.TextWrapping = 'Wrap'; $mo.Margin = Esp 0 8 0 0; $mo.LineHeight = 18; [void]$sp.Children.Add($mo) }
+        $mets = @(); if ($c.Metricas) { $mets = @($c.Metricas | ForEach-Object { $_ }) }
+        if ($mets.Count) {
+            $gm = NovaGrade @('220', '*'); $gm.Margin = Esp 0 10 0 0
+            $linha = 0
+            foreach ($x in $mets) {
+                [void]$gm.RowDefinitions.Add((New-Object System.Windows.Controls.RowDefinition))
+                $k = NovoTexto ([string]$x.Nome) 11.5 (Pincel 'Slate'); $k.TextWrapping = 'Wrap'; $k.Margin = Esp 0 2 10 2
+                $v = NovoTexto ([string]$x.Valor) 11.5 (Pincel 'OffWhite'); $v.TextWrapping = 'Wrap'; $v.Margin = Esp 0 2 0 2
+                [System.Windows.Controls.Grid]::SetRow($k, $linha); [System.Windows.Controls.Grid]::SetRow($v, $linha)
+                [void]$gm.Children.Add((NaColuna $k 0)); [void]$gm.Children.Add((NaColuna $v 1)); $linha++
+            }
+            [void]$sp.Children.Add($gm)
+        }
+        $b.Child = $sp; [void]$pilha.Children.Add($b)
+    }
+    if ($rodape) { $r = NovoTexto $rodape 11 (Pincel 'Slate'); $r.TextWrapping = 'Wrap'; $r.Margin = Esp 2 4 0 0; [void]$pilha.Children.Add($r) }
+    $sv.Content = $pilha; [void]$dock.Children.Add($sv)
+    $borda.Child = $dock; $w.Content = $borda
+    $w.Add_MouseLeftButtonDown({ try { $this.DragMove() } catch {} })
+    if ($janela.IsVisible) { $w.Owner = $janela; $w.WindowStartupLocation = 'CenterOwner' } else { $w.WindowStartupLocation = 'CenterScreen' }
+    [void]$w.ShowDialog()
+}
+
+$script:DiagJob = $null
+$timerDiag = New-Object System.Windows.Threading.DispatcherTimer
+$timerDiag.Interval = [TimeSpan]::FromMilliseconds(300)
+function IniciarDiagnostico($ferr, [string]$op, [string]$titulo, [string]$codigo, [bool]$silencioso = $false) {
+    if ($script:DiagJob) {
+        if (-not $silencioso) { [void](MostrarDialogo $titulo 'Espere o diagnóstico que está rodando terminar.' @('OK') 'aviso') }
+        return
+    }
+    $prog = [hashtable]::Synchronized(@{ Texto = 'Lendo o sistema…'; Pct = 0 })
+    $ps = [powershell]::Create()
+    [void]$ps.AddScript($codigo); [void]$ps.AddArgument($ModDiag); [void]$ps.AddArgument($ModCheck); [void]$ps.AddArgument($prog)
+    $script:DiagJob = @{ PS = $ps; H = $ps.BeginInvoke(); Ferr = $ferr; Op = $op; Titulo = $titulo; Prog = $prog; Sub = $(if ($ferr) { $ferr.Sub.Text }); Silencioso = $silencioso }
+    if ($ferr) { $ferr.Sub.Text = 'Rodando…'; $ferr.Botao.IsEnabled = $false }
+    $timerDiag.Start()
+}
+$timerDiag.Add_Tick({
+    $j = $script:DiagJob
+    if (-not $j) { $timerDiag.Stop(); return }
+    if (-not $j.H.IsCompleted) {
+        if ($j.Ferr) { $pct = [int](100 * [double]$j.Prog.Pct); $j.Ferr.Sub.Text = "$($j.Prog.Texto)$(if ($pct -gt 0) { " ($pct%)" })" }
+        return
+    }
+    $timerDiag.Stop(); $script:DiagJob = $null
+    $res = @(); $erro = $null
+    try { $res = @($j.PS.EndInvoke($j.H)); if ($j.PS.HadErrors -and -not $res.Count) { throw $j.PS.Streams.Error[-1].Exception } }
+    catch { $ex = $_.Exception; while ($ex.InnerException) { $ex = $ex.InnerException }; $erro = $ex.Message }
+    finally { try { $j.PS.Dispose() } catch {} }
+    if ($j.Ferr) { $j.Ferr.Sub.Text = $j.Sub; $j.Ferr.Botao.IsEnabled = $true }
+    if ($j.Op -eq 'checkup') {
+        $script:AchadosCheckup = @($res | Where-Object { $_ -and $_.PSObject.Properties['Nivel'] })
+        if ($script:CategoriaAtual -eq $NomeInicio) { AtualizarInicio }
+        if ($j.Silencioso) { return }
+        if ($erro) { [void](MostrarDialogo $j.Titulo "Não foi possível ler o sistema agora.`n`n$erro" @('OK') 'aviso'); return }
+        MostrarCheckup; return
+    }
+    if ($erro) { [void](MostrarDialogo $j.Titulo "O diagnóstico não terminou.`n`n$erro" @('OK') 'aviso'); return }
+    AdicionarLinha "    $($j.Titulo): concluído."
+    MostrarRelatorio $j.Titulo $res 'Só leitura: nada foi alterado no PC. "Copiar relatório" leva o texto para a área de transferência.'
+})
+function MostrarCheckup {
+    $ach = @($script:AchadosCheckup)
+    $ordem = @{ alerta = 0; aviso = 1; info = 2 }
+    $cards = @($ach | Sort-Object { $ordem[[string]$_.Nivel] } | ForEach-Object { ConvertTo-VCKCard $_ })
+    if (-not $cards.Count) { $cards = @(New-VDGCard 'Nada a corrigir' '' 'ok' 'TUDO CERTO' 'Memória, BIOS, processador e Windows sem problemas conhecidos nas leituras disponíveis.' @()) }
+    MostrarRelatorio 'Checkup do PC' $cards "Processador: $NomeCPU. Só leitura. Itens de BIOS (XMP/EXPO, atualização) são feitos por você, no setup da placa-mãe."
+}
+$CodCheckup = 'param($md, $mc, $p) Import-Module $mc -Force; Get-VCKAchados (Get-VCKDados)'
+$FerrCheckup.Botao.Add_Click({ IniciarDiagnostico $FerrCheckup 'checkup' 'Checkup do PC' $CodCheckup })
+$FerrHw.Botao.Add_Click({ IniciarDiagnostico $FerrHw 'hw' 'Erros de hardware' 'param($md, $mc, $p) Import-Module $md -Force; Invoke-VDGHardwareCheck 7' })
+$FerrDiscos.Botao.Add_Click({ IniciarDiagnostico $FerrDiscos 'discos' 'Saúde dos discos' 'param($md, $mc, $p) Import-Module $md -Force; Invoke-VDGDiskCheck' })
+$FerrRede.Botao.Add_Click({
+    $r = MostrarDialogo 'Teste de rede' "Mede latência, jitter e perda até o roteador e a internet, o DNS, a velocidade de download e upload (servidor público speed.cloudflare.com) e a latência com a conexão cheia (bufferbloat).`n`nLeva uns 30 segundos e usa dados: em conexão rápida, algumas centenas de MB. Pause downloads e streams antes para o resultado valer." @('Cancelar', 'Testar agora')
+    if ($r -eq 'Testar agora') { IniciarDiagnostico $FerrRede 'rede' 'Diagnóstico de rede' 'param($md, $mc, $p) Import-Module $md -Force; Invoke-VDGNetworkTest $p' }
+})
+$FerrApps.Botao.Add_Click({
+    if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { [void](MostrarDialogo 'Atualizar apps' 'O winget não foi encontrado. Instale o "Instalador de Aplicativo" pela Microsoft Store.' @('OK') 'aviso'); return }
+    $r = MostrarDialogo 'Atualizar apps instalados' "Abre uma janela do winget que lista e atualiza todos os programas com versão nova (winget upgrade --all).`n`nFeche os programas que vão ser atualizados. Alguns instaladores podem pedir confirmação." @('Cancelar', 'Atualizar')
+    if ($r -eq 'Atualizar') {
+        Start-Process powershell.exe -ArgumentList '-NoProfile', '-NoExit', '-Command', 'winget upgrade; Write-Host; winget upgrade --all --accept-package-agreements --accept-source-agreements; Write-Host; Write-Host "Pronto. Pode fechar esta janela." -ForegroundColor Cyan'
+        AdicionarLinha '    Atualização de apps pelo winget aberta em outra janela.'
+    }
+})
+
+# ---------------------------------------------------------------------------
 # Atualização pelo GitHub (Releases)
 # ---------------------------------------------------------------------------
 $script:Atualizacao = $null
@@ -3832,6 +3997,7 @@ $timerUpd.Add_Tick({
 })
 # Consulta automática ao abrir (não em cópia git de desenvolvimento). Sem internet, não aparece nada.
 $janela.Add_ContentRendered({ if (-not (Test-VUPDevCopy $Base)) { IniciarVerificacaoAtualizacao $false } })
+$janela.Add_ContentRendered({ IniciarDiagnostico $null 'checkup' 'Checkup do PC' $CodCheckup $true })
 
 $janela.Add_Closing({
     param($s, $e)

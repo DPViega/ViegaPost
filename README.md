@@ -49,7 +49,7 @@ Ele é diferente da maioria dos "otimizadores" num ponto: **não promete FPS que
 | **Otimização** | Ajustes de Windows e de placa de vídeo (NVIDIA, AMD, Intel). Cada card mostra *Recomendado*, *Evite se*, risco, se pede reinício e se tem volta. Os modos Simples e Avançado escondem ou mostram as abas mais técnicas. |
 | **Energia** | 27 planos de energia, cada um explicando o que muda, com aviso de consumo e temperatura. |
 | **Manutenção** | Limpeza segura de arquivos antigos (libera espaço; não aumenta FPS), Sensor de Armazenamento e uma checagem diária que pega o que o Windows desfaz sozinho. |
-| **Ferramentas** | Ponto de restauração (reativa a Restauração do Sistema se outro programa a desligou), voltar ajustes ao padrão, diagnóstico de travamentos e atualizações. |
+| **Ferramentas** | Checkup do PC (XMP, BIOS, microcode, chipset, X3D, VBS), erros de hardware, saúde dos discos, teste de rede, ponto de restauração, voltar ajustes ao padrão, diagnóstico de travamentos, atualizar apps e o próprio app. |
 
 <table>
   <tr>

@@ -9,3 +9,5 @@ dist/
 *.exe
 # Gerador antigo (ps2exe); a distribuição agora é pelo instalador
 Gerar-EXE.bat
+
+Claude outputs/

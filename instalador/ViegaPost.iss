@@ -50,6 +50,8 @@ Name: "desktopicon"; Description: "Criar atalho na Área de Trabalho"; GroupDesc
 ; Código antigo sai antes de copiar o novo (logs e dados ficam).
 Type: filesandordirs; Name: "{app}\Manutencao"
 Type: filesandordirs; Name: "{app}\Atualizacao"
+Type: filesandordirs; Name: "{app}\Checkup"
+Type: filesandordirs; Name: "{app}\Diagnostico"
 Type: files; Name: "{app}\ViegaPost.ps1"
 
 [Files]

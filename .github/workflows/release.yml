@@ -40,6 +40,10 @@ jobs:
           if ($LASTEXITCODE) { throw 'Test-Manutencao falhou' }
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Atualizador.ps1
           if ($LASTEXITCODE) { throw 'Test-Atualizador falhou' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Checkup.ps1
+          if ($LASTEXITCODE) { throw 'Test-Checkup falhou' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Diagnostico.ps1
+          if ($LASTEXITCODE) { throw 'Test-Diagnostico falhou' }
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-ViegaPost.ps1 | Select-String '"Passed"|"Failed"'
           if ($LASTEXITCODE) { throw 'Test-ViegaPost falhou' }
           powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Smoke-UI.ps1
@@ -50,7 +54,7 @@ jobs:
         run: |
           $stage = Join-Path $PWD 'stage'
           New-Item -ItemType Directory -Path $stage | Out-Null
-          foreach ($i in 'ViegaPost.ps1','catalogo.json','LEIA-ME.txt','viega-post.bat','assets','GPU','Manutencao','Atualizacao','docs') {
+          foreach ($i in 'ViegaPost.ps1','catalogo.json','LEIA-ME.txt','viega-post.bat','assets','GPU','Manutencao','Atualizacao','Checkup','Diagnostico','docs','LICENSE','THIRD-PARTY-NOTICES.md') {
             Copy-Item -Path $i -Destination $stage -Recurse
           }
           New-Item -ItemType Directory -Path dist | Out-Null
