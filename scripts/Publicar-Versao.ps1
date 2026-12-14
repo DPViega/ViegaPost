@@ -1,6 +1,7 @@
 ﻿param(
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Versao,
-    [string]$Notas = ''
+    [string]$Notas = '',
+    [string]$Rodape = ''   # linhas extras no fim do commit (ex.: Co-Authored-By)
 )
 # Publica uma versão: testes, versão no código, notas, commit, tag e push.
 # O GitHub Actions (.github/workflows/release.yml) gera o instalador e a Release.
@@ -27,7 +28,10 @@ if (-not (Test-Path $notasArq)) {
     [IO.File]::WriteAllText($notasArq, "## O que há de novo`n`n$Notas`n", (New-Object Text.UTF8Encoding $false))
 }
 git add -A
-git commit -m "ViegaPost $Versao"
+$msgArq = Join-Path $env:TEMP "vp-commit-$Versao.txt"
+[IO.File]::WriteAllText($msgArq, "ViegaPost $Versao" + $(if ($Rodape) { "`n`n$Rodape" } else { '' }) + "`n")
+git commit -q -F $msgArq
+Remove-Item $msgArq
 git tag -a "v$Versao" -m "ViegaPost $Versao"
 git push origin HEAD
 git push origin "v$Versao"

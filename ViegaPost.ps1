@@ -3120,6 +3120,7 @@ $LinkModo.Add_Click({ DefinirModo (-not $script:ModoAvancado) $true })
 function DefinirModo([bool]$avancado, [bool]$salvar) {
     $script:ModoAvancado = $avancado
     if ($salvar) { try { [void][IO.Directory]::CreateDirectory((Split-Path $ArquivoUI)); [IO.File]::WriteAllText($ArquivoUI, (@{ avancado = $avancado } | ConvertTo-Json)) } catch {} }
+    if ($salvar) { AdicionarLinha $(if ($avancado) { '    Modo Avançado: todas as abas de Otimização visíveis.' } else { '    Modo Simples: abas avançadas de Otimização escondidas.' }) }
     foreach ($sx in $Secoes.Values) { foreach ($c in $sx.Cats) { $Radios[$c].Visibility = $(if (AbaVisivel $c) { 'Visible' } else { 'Collapsed' }) } }
     $ocultas = @($Secoes['Otimização'].Cats | Where-Object { -not (AbaVisivel $_) }).Count
     if ($avancado) { $LinkModo.Content = 'Voltar ao modo simples' } else { $LinkModo.Content = "+ $ocultas abas avançadas" }
@@ -3264,6 +3265,11 @@ function AtualizarInicio {
         [void]$topo.Children.Add($c)
     }
     [void]$p.Children.Add($topo)
+    $nVis = @($Secoes['Otimização'].Cats | Where-Object { AbaVisivel $_ }).Count
+    $nTot = @($Secoes['Otimização'].Cats).Count
+    $txModo = $(if ($script:ModoAvancado) { "Avançado: a Otimização mostra todas as $nTot abas, inclusive Debloat, Serviços, Regedits e Atlas." } else { "Simples: a Otimização mostra só $nVis abas (Recomendada, Windows e a da sua placa de vídeo). As outras $($nTot - $nVis) ficam escondidas." })
+    $tm = NovoTexto $txModo 12 (Pincel 'Slate'); $tm.HorizontalAlignment = 'Right'; $tm.Margin = Esp 8 6 8 0; $tm.TextWrapping = 'Wrap'
+    [void]$p.Children.Add($tm)
 
     # retrato do PC
     if ($pc) {

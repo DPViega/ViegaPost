@@ -118,6 +118,8 @@ function VMNShowCheck($r) {
 }
 
 function New-VMNPanel {
+    $runnerAtualizado = $false
+    try { $runnerAtualizado = Update-VMNRunner $Base } catch { }
     $v = $script:VMN
     $v.Botoes = New-Object System.Collections.ArrayList
     $p = New-Object System.Windows.Controls.StackPanel
@@ -253,6 +255,7 @@ function New-VMNPanel {
         if ((MostrarDialogo 'Reaplicar ajustes?' ("O Windows desfez estes ajustes que você tinha aplicado:`n`n$nomes`n`nO backup dos valores originais continua o mesmo; Desfazer continua funcionando.") @('Cancelar', 'Reaplicar')) -ne 'Reaplicar') { return }
         IniciarExecucao @() $ajs
     })
+    if ($runnerAtualizado) { $v.Status.Text = 'Executor da manutenção automática atualizado para esta versão do app.' }
     try { VMNRefreshStatus } catch { $v.Status.Text = 'Status indisponível: ' + $_.Exception.Message }
     try { $c = Read-VMNJson (Join-Path (Get-VMNUserHome) 'checagem.json'); if ($c) { VMNShowCheck ([pscustomobject]@{ Achados = @($c.achados) }); $v.Status.Text = 'Mostrando a última checagem automática.' } } catch { }
     return $p

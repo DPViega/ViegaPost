@@ -2,7 +2,7 @@
 # Monta a interface sem mostrar a janela e salva PNGs de algumas telas. Não executa nenhuma otimização.
 $ErrorActionPreference = 'Stop'
 $Base = Split-Path $PSScriptRoot -Parent; $Assets = Join-Path $Base 'assets'
-$NomeApp = 'VIEGA POST'; $VersaoApp = 'captura'
+$NomeApp = 'VIEGA POST'; $VersaoApp = [regex]::Match(((Get-Content (Join-Path $Base 'ViegaPost.ps1') -TotalCount 15 -Encoding UTF8) -join ' '), "VersaoApp = '([^']+)'").Groups[1].Value
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $source = Get-Content (Join-Path $Base 'ViegaPost.ps1') -Raw -Encoding UTF8
 $source = $source.Substring($source.IndexOf('$CaminhoCatalogo ='))

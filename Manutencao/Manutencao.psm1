@@ -23,7 +23,8 @@ function Save-VMNJson([string]$Path, $Data) {
     $tmp = $Path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
     try {
         [IO.File]::WriteAllText($tmp, ($Data | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $true))
-        if ([IO.File]::Exists($Path)) { [IO.File]::Replace($tmp, $Path, $null) } else { [IO.File]::Move($tmp, $Path) }
+        # [NullString]::Value: o PowerShell 5.1 converteria $null em texto vazio, um caminho inválido.
+        if ([IO.File]::Exists($Path)) { [IO.File]::Replace($tmp, $Path, [NullString]::Value) } else { [IO.File]::Move($tmp, $Path) }
     } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
 }
 function Read-VMNJson([string]$Path) {
@@ -650,6 +651,20 @@ function Install-VMNRunner([string]$AppDir, [bool]$RamCache = $false) {
     Copy-Item -LiteralPath (Join-Path $AppDir 'catalogo.json') -Destination (Join-Path $bin 'catalogo.json') -Force
     Save-VMNJson (Join-Path $bin 'config.json') ([ordered]@{ appDir = $AppDir; ramCache = $RamCache })
     return $bin
+}
+function Update-VMNRunner([string]$AppDir) {
+    # Com o automático ligado, mantém a cópia do executor igual à do app (após atualizar o app).
+    $t = Get-VMNTasks
+    if (-not ($t.Limpeza -or $t.Rapida -or $t.Checagem)) { return $false }
+    $bin = Join-Path (Get-VMNHome) 'bin'
+    $cfg = Get-VMNConfig
+    $precisa = (-not $cfg) -or ([string](Get-VMNProp $cfg 'appDir' '') -ne $AppDir)
+    foreach ($par in @(@('Manutencao\Manutencao.psm1', 'Manutencao.psm1'), @('Manutencao\Executar.ps1', 'Executar.ps1'), @('catalogo.json', 'catalogo.json'))) {
+        $a = Join-Path $AppDir $par[0]; $b = Join-Path $bin $par[1]
+        if (-not (Test-Path -LiteralPath $b) -or (Get-FileHash -LiteralPath $a).Hash -ne (Get-FileHash -LiteralPath $b).Hash) { $precisa = $true }
+    }
+    if ($precisa) { [void](Install-VMNRunner $AppDir ([bool](Get-VMNProp $cfg 'ramCache' $false))) }
+    return $precisa
 }
 function Get-VMNConfig { return (Read-VMNJson (Join-Path (Get-VMNHome) 'bin\config.json')) }
 function Register-VMNTasks([string]$AppDir, [bool]$RamCache = $false) {

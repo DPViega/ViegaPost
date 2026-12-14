@@ -90,6 +90,12 @@ try {
     Check (-not (Test-VMNStandbyPurge ([pscustomobject]@{ LivreMB = -1; StandbyMB = -1 }))) 'RAM: sem leitura confiável, não libera'
     Check (@(Get-Command Invoke-VMNQuick, Clear-VMNStandbyList, Get-VMNTempRoots).Count -eq 3) 'Modo rápido exportado'
 
+    # Regravar um JSON que já existe (bug do PowerShell 5.1 com $null em File.Replace)
+    $jf = Join-Path $fx 'estado-teste.json'
+    Save-VMNJson $jf @{ n = 1 }; Save-VMNJson $jf @{ n = 2 }; Save-VMNJson $jf @{ n = 3 }
+    Check ((Read-VMNJson $jf).n -eq 3) 'JSON existente é regravado'
+    Check (@(Get-ChildItem $fx -Filter '*.tmp').Count -eq 0) 'Nenhum temporário sobra'
+
     # Soma segura (histórico vazio não pode quebrar a checagem)
     Check ((Get-VMNSum @() 'bytes') -eq 0) 'Soma de lista vazia é 0'
     Check ((Get-VMNSum @([pscustomobject]@{ bytes = 5 }, [pscustomobject]@{ outro = 1 }, $null) 'bytes') -eq 5) 'Soma ignora itens sem a propriedade'
