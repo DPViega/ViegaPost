@@ -2947,6 +2947,7 @@ TituloSecao 'Manutenção'
 . (Join-Path $Base 'Manutencao\Painel.ps1')
 Import-Module (Join-Path $Base 'Atualizacao\Atualizador.psm1') -Force
 Import-Module (Join-Path $Base 'Diagnostico\Diagnostico.psm1') -Force
+Import-Module (Join-Path $Base 'Medicao\Medicao.psm1') -Force
 $Caixas[$NomeManut] = New-Object System.Collections.ArrayList
 $Subtitulos[$NomeManut] = 'Limpeza segura de arquivos antigos (espaço em disco, não FPS) e checagem diária do que o Windows desfaz. Nada começa ligado.'
 NovoItemNav $NomeManut 0xE90F
@@ -3092,6 +3093,8 @@ $FerrDiag = NovaFerramenta 'Diagnóstico de travamentos' 0xEBE8
 $FerrDiag.Sub.Text = 'Tela azul, tela preta e reinícios: lê os eventos e aponta ajustes suspeitos.'
 $FerrCheckup = NovaFerramenta 'Checkup do PC' 0xE9D9
 $FerrCheckup.Sub.Text = 'Memória no XMP, BIOS, microcode, chipset, X3D, VBS e Modo de Jogo. Só lê.'
+$FerrMedir = NovaFerramenta 'Medir FPS antes e depois' 0xEC4A
+$FerrMedir.Sub.Text = 'Grava o jogo com o PresentMon e diz se um ajuste deu ganho real ou ficou na variação.'
 $FerrHw = NovaFerramenta 'Erros de hardware' 0xE7BA
 $FerrHw.Sub.Text = 'Erros WHEA e reinícios do driver de vídeo nos últimos 7 dias. Só lê.'
 $FerrDiscos = NovaFerramenta 'Saúde dos discos' 0xEDA2
@@ -3851,12 +3854,13 @@ function MostrarRelatorio([string]$titulo, $cards, [string]$rodape = '') {
 $script:DiagJob = $null
 $timerDiag = New-Object System.Windows.Threading.DispatcherTimer
 $timerDiag.Interval = [TimeSpan]::FromMilliseconds(300)
-function IniciarDiagnostico($ferr, [string]$op, [string]$titulo, [string]$codigo, [bool]$silencioso = $false) {
+function IniciarDiagnostico($ferr, [string]$op, [string]$titulo, [string]$codigo, [bool]$silencioso = $false, [hashtable]$extra = $null) {
     if ($script:DiagJob) {
         if (-not $silencioso) { [void](MostrarDialogo $titulo 'Espere o diagnóstico que está rodando terminar.' @('OK') 'aviso') }
         return
     }
     $prog = [hashtable]::Synchronized(@{ Texto = 'Lendo o sistema…'; Pct = 0 })
+    if ($extra) { foreach ($k in $extra.Keys) { $prog[$k] = $extra[$k] } }
     $ps = [powershell]::Create()
     [void]$ps.AddScript($codigo); [void]$ps.AddArgument($ModDiag); [void]$ps.AddArgument($ModCheck); [void]$ps.AddArgument($prog)
     $script:DiagJob = @{ PS = $ps; H = $ps.BeginInvoke(); Ferr = $ferr; Op = $op; Titulo = $titulo; Prog = $prog; Sub = $(if ($ferr) { $ferr.Sub.Text }); Silencioso = $silencioso }
@@ -3883,6 +3887,7 @@ $timerDiag.Add_Tick({
         if ($erro) { [void](MostrarDialogo $j.Titulo "Não foi possível ler o sistema agora.`n`n$erro" @('OK') 'aviso'); return }
         MostrarCheckup; return
     }
+    if ($j.Op -eq 'medir') { ConcluirMedicao $j $res $erro; return }
     if ($erro) { [void](MostrarDialogo $j.Titulo "O diagnóstico não terminou.`n`n$erro" @('OK') 'aviso'); return }
     AdicionarLinha "    $($j.Titulo): concluído."
     MostrarRelatorio $j.Titulo $res 'Só leitura: nada foi alterado no PC. "Copiar relatório" leva o texto para a área de transferência.'
@@ -3901,6 +3906,108 @@ $FerrDiscos.Botao.Add_Click({ IniciarDiagnostico $FerrDiscos 'discos' 'Saúde do
 $FerrRede.Botao.Add_Click({
     $r = MostrarDialogo 'Teste de rede' "Mede latência, jitter e perda até o roteador e a internet, o DNS, a velocidade de download e upload (servidor público speed.cloudflare.com) e a latência com a conexão cheia (bufferbloat).`n`nLeva uns 30 segundos e usa dados: em conexão rápida, algumas centenas de MB. Pause downloads e streams antes para o resultado valer." @('Cancelar', 'Testar agora')
     if ($r -eq 'Testar agora') { IniciarDiagnostico $FerrRede 'rede' 'Diagnóstico de rede' 'param($md, $mc, $p) Import-Module $md -Force; Invoke-VDGNetworkTest $p' }
+})
+# Medição de FPS (PresentMon)
+$PastaMedicoes = Join-Path $env:ProgramData 'ViegaPost\medicoes'
+$ArquivoMedicoes = Join-Path $PastaMedicoes 'historico.json'
+$PastaFerramentasExt = Join-Path $env:ProgramData 'ViegaPost\ferramentas'
+function NomesDosAjustes { $h = @{}; foreach ($k in $AjustesPorId.Keys) { $h[[string]$k] = [string]$AjustesPorId[$k].nome }; return $h }
+function ConcluirMedicao($j, $res, $erro) {
+    if ($erro -or -not @($res).Count) { [void](MostrarDialogo 'Medir FPS' "A medição não terminou.`n`n$erro" @('OK') 'aviso'); return }
+    $e = @($res)[-1]
+    $hist = @(Read-VMDHistorico $ArquivoMedicoes)
+    $atual = [pscustomobject]@{ Id = [guid]::NewGuid().ToString('N'); Jogo = [string]$j.Prog.Jogo; Data = (Get-Date).ToString('yyyy-MM-dd HH:mm')
+        Fps = $e.Fps; Low1 = $e.Low1; Low01 = $e.Low01; MedianaMs = $e.MedianaMs; P99Ms = $e.P99Ms; Engasgos = $e.Engasgos; Quadros = $e.Quadros; Segundos = $e.Segundos
+        Ajustes = @(@((AjustesAplicados).Keys) | ForEach-Object { [string]$_ } | Sort-Object) }
+    Save-VMDHistorico $ArquivoMedicoes (@($hist) + @($atual))
+    AdicionarLinha "    Medição de $($atual.Jogo): $($atual.Fps) FPS médio, 1% low $($atual.Low1)."
+    $cards = @(New-VMDRelatorio $atual (@($hist) + @($atual)) (NomesDosAjustes))
+    MostrarRelatorio 'Medir FPS' $cards 'Para comparar de verdade: mesmo jogo, mesmo trecho, mesmas configurações gráficas e nada pesado aberto junto. Mude UM ajuste por vez.'
+}
+function JanelaMedir {
+    $w = New-Object System.Windows.Window
+    $w.Width = 640; $w.SizeToContent = 'Height'; $w.WindowStyle = 'None'; $w.AllowsTransparency = $true; $w.Background = [System.Windows.Media.Brushes]::Transparent
+    $w.ResizeMode = 'NoResize'; $w.ShowInTaskbar = $false; $w.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe UI')
+    $b = New-Object System.Windows.Controls.Border
+    $b.Background = Cor '#1C2128'; $b.BorderBrush = Cor '#2F3640'; $b.BorderThickness = Esp 1 1 1 1; $b.CornerRadius = New-Object System.Windows.CornerRadius(14)
+    $b.Margin = Esp 18 18 18 18; $b.Padding = Esp 24 20 24 18
+    $sp = New-Object System.Windows.Controls.StackPanel
+    $t = NovoTexto 'Medir FPS antes e depois' 18 (Pincel 'OffWhite'); $t.FontFamily = $FonteTitulo; $t.FontWeight = 'Bold'; [void]$sp.Children.Add($t)
+    $x = NovoTexto 'Abra o jogo, vá até um trecho que dá para repetir sempre igual (um replay, um benchmark ou um caminho fixo), volte aqui, escolha o jogo e clique em Gravar. Você terá 5 segundos para voltar ao jogo.' 12.5 (Cor '#C9CDD3')
+    $x.TextWrapping = 'Wrap'; $x.Margin = Esp 0 8 0 14; $x.LineHeight = 18; [void]$sp.Children.Add($x)
+    $sel = @{ Proc = $null; Seg = 60 }
+    $estilo = { param($bt, $on) if ($on) { $bt.BorderBrush = Pincel 'Cyan'; $bt.Foreground = Pincel 'Cyan' } else { $bt.ClearValue([System.Windows.Controls.Control]::BorderBrushProperty); $bt.ClearValue([System.Windows.Controls.Control]::ForegroundProperty) } }
+    $l1 = NovoTexto 'JOGO ABERTO' 10.5 (Pincel 'Slate'); $l1.FontFamily = $FonteMono; [void]$sp.Children.Add($l1)
+    $wpP = New-Object System.Windows.Controls.WrapPanel; $wpP.Margin = Esp 0 6 0 12; [void]$sp.Children.Add($wpP)
+    $fora = 'explorer|ApplicationFrameHost|TextInputHost|SystemSettings|powershell|pwsh|WindowsTerminal|ShellExperienceHost|StartMenuExperienceHost|SearchHost|LockApp'
+    $carregar = {
+        $wpP.Children.Clear(); $sel.Proc = $null
+        $ps = @(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.Id -ne $PID -and $_.ProcessName -notmatch "^($fora)$" } | Sort-Object ProcessName -Unique | Select-Object -First 14)
+        if (-not $ps.Count) { $n = NovoTexto 'Nenhum programa com janela aberta. Abra o jogo e clique em Atualizar lista.' 12 (Pincel 'Warning'); [void]$wpP.Children.Add($n) }
+        foreach ($pr in $ps) {
+            $bt = New-Object System.Windows.Controls.Button; $bt.Style = $janela.FindResource('BtnFantasma'); $bt.Height = 34; $bt.Margin = Esp 0 0 8 8; $bt.Padding = Esp 12 0 12 0
+            $tit = [string]$pr.MainWindowTitle; if ($tit.Length -gt 28) { $tit = $tit.Substring(0, 28) + '…' }
+            $bt.Content = "$($pr.ProcessName)$(if ($tit) { "  ·  $tit" })"; $bt.Tag = "$($pr.ProcessName).exe"
+            $bt.Add_Click({ foreach ($o in $wpP.Children) { if ($o -is [System.Windows.Controls.Button]) { & $estilo $o $false } }; & $estilo $this $true; $sel.Proc = [string]$this.Tag })
+            [void]$wpP.Children.Add($bt)
+        }
+    }
+    & $carregar
+    $l2 = NovoTexto 'DURAÇÃO' 10.5 (Pincel 'Slate'); $l2.FontFamily = $FonteMono; [void]$sp.Children.Add($l2)
+    $wpD = New-Object System.Windows.Controls.WrapPanel; $wpD.Margin = Esp 0 6 0 12; [void]$sp.Children.Add($wpD)
+    foreach ($s in 30, 60, 90, 120) {
+        $bt = New-Object System.Windows.Controls.Button; $bt.Style = $janela.FindResource('BtnFantasma'); $bt.Height = 34; $bt.Margin = Esp 0 0 8 0; $bt.Padding = Esp 14 0 14 0
+        $bt.Content = "$s s"; $bt.Tag = $s
+        $bt.Add_Click({ foreach ($o in $wpD.Children) { & $estilo $o $false }; & $estilo $this $true; $sel.Seg = [int]$this.Tag })
+        if ($s -eq 60) { & $estilo $bt $true }
+        [void]$wpD.Children.Add($bt)
+    }
+    $n = @(Read-VMDHistorico $ArquivoMedicoes).Count
+    $hint = NovoTexto "Medições salvas: $n. Grave 2 ou 3 vezes sem mudar nada para o app medir a variação natural; depois aplique UM ajuste e grave de novo." 11.5 (Pincel 'Slate')
+    $hint.TextWrapping = 'Wrap'; $hint.Margin = Esp 0 2 0 0; [void]$sp.Children.Add($hint)
+    $bts = New-Object System.Windows.Controls.StackPanel; $bts.Orientation = 'Horizontal'; $bts.HorizontalAlignment = 'Right'; $bts.Margin = Esp 0 18 0 0
+    $mk = { param($txt, $prim) $o = New-Object System.Windows.Controls.Button; $o.Content = $txt; $o.Style = $janela.FindResource($(if ($prim) { 'BtnPrimario' } else { 'BtnFantasma' })); $o.Height = 38; $o.Margin = Esp 10 0 0 0; if ($prim) { $o.Padding = Esp 22 0 22 0 }; $o }
+    $bAtual = & $mk 'Atualizar lista' $false; $bAtual.Add_Click({ & $carregar })
+    $bHist = & $mk 'Histórico' $false
+    $bHist.Add_Click({
+        $h = @(Read-VMDHistorico $ArquivoMedicoes | Sort-Object Data -Descending | Select-Object -First 15)
+        $nomes = NomesDosAjustes
+        $cs = @($h | ForEach-Object { $m = New-Object System.Collections.Generic.List[object]
+            $m.Add([pscustomobject]@{ Nome = 'FPS médio / 1% low / 0,1% low'; Valor = "$($_.Fps) / $($_.Low1) / $($_.Low01)" })
+            $m.Add([pscustomobject]@{ Nome = 'Ajustes aplicados'; Valor = $(if (@($_.Ajustes).Count) { (@($_.Ajustes) | ForEach-Object { if ($nomes.ContainsKey([string]$_)) { $nomes[[string]$_] } else { $_ } }) -join ', ' } else { 'nenhum' }) })
+            [pscustomobject]@{ Titulo = "$($_.Jogo) · $($_.Data)"; Meta = "$($_.Quadros) quadros em $($_.Segundos) s"; Veredito = 'ok'; Selo = 'MEDIÇÃO'; Motivos = ''; Metricas = $m } })
+        if (-not $cs.Count) { $cs = @(New-VDGCard 'Nenhuma medição ainda' '' 'semdados' '' 'Grave a primeira para ter a linha de base.' @()) }
+        MostrarRelatorio 'Histórico de medições' $cs "Arquivo: $ArquivoMedicoes"
+    })
+    $bCanc = & $mk 'Cancelar' $false; $bCanc.Add_Click({ [System.Windows.Window]::GetWindow($this).Close() })
+    $bGrav = & $mk 'Gravar' $true
+    $bGrav.Add_Click({
+        if (-not $sel.Proc) { [void](MostrarDialogo 'Medir FPS' 'Escolha o jogo na lista (ele precisa estar aberto).' @('OK') 'aviso'); return }
+        $exe = Join-Path $PastaFerramentasExt 'PresentMon-2.6.1.exe'
+        if (-not (Test-Path $exe)) {
+            $r = MostrarDialogo 'Baixar o PresentMon' "Para medir, o ViegaPost usa o PresentMon (Intel, código aberto, ~1 MB), baixado do GitHub oficial da Intel. Antes de rodar, o app confere o SHA-256 e a assinatura digital da Intel.`n`nFica em $PastaFerramentasExt." @('Cancelar', 'Baixar e continuar')
+            if ($r -ne 'Baixar e continuar') { return }
+        }
+        $script:MedirSelecao = @{ Proc = $sel.Proc; Seg = $sel.Seg }
+        [System.Windows.Window]::GetWindow($this).Close()
+    })
+    foreach ($o in $bAtual, $bHist, $bCanc, $bGrav) { [void]$bts.Children.Add($o) }
+    [void]$sp.Children.Add($bts)
+    $b.Child = $sp; $w.Content = $b
+    $w.Add_MouseLeftButtonDown({ try { $this.DragMove() } catch {} })
+    if ($janela.IsVisible) { $w.Owner = $janela; $w.WindowStartupLocation = 'CenterOwner' } else { $w.WindowStartupLocation = 'CenterScreen' }
+    $script:MedirSelecao = $null
+    [void]$w.ShowDialog()
+    return $script:MedirSelecao
+}
+$FerrMedir.Botao.Add_Click({
+    if ($script:DiagJob) { [void](MostrarDialogo 'Medir FPS' 'Espere o diagnóstico que está rodando terminar.' @('OK') 'aviso'); return }
+    $s = JanelaMedir
+    if (-not $s) { return }
+    [void][IO.Directory]::CreateDirectory($PastaMedicoes)
+    $extra = @{ ModMed = (Join-Path $Base 'Medicao\Medicao.psm1'); Pasta = $PastaFerramentasExt; Processo = $s.Proc; Jogo = ($s.Proc -replace '\.exe$', ''); Segundos = $s.Seg; Atraso = 5; Csv = (Join-Path $PastaMedicoes 'ultima.csv') }
+    IniciarDiagnostico $FerrMedir 'medir' 'Medir FPS' 'param($md, $mc, $p) Import-Module $p.ModMed -Force; Invoke-VMDCaptura $p' $false $extra
+    AdicionarLinha "    Medição de $($extra.Jogo) começa em 5 s ($($s.Seg) s de gravação)."
 })
 $FerrApps.Botao.Add_Click({
     if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { [void](MostrarDialogo 'Atualizar apps' 'O winget não foi encontrado. Instale o "Instalador de Aplicativo" pela Microsoft Store.' @('OK') 'aviso'); return }

@@ -37,6 +37,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## PresentMon (Intel, MIT)
+
+A ferramenta "Medir FPS" baixa o [PresentMon](https://github.com/GameTechDev/PresentMon) 2.6.1 do GitHub oficial da Intel na primeira vez que é usada e confere o SHA-256 e a assinatura digital antes de rodar. O executável não vem junto com o ViegaPost.
+
 ## Planos de energia de terceiros (`assets/planos/*.pow`)
 
 Os planos abaixo foram exportados das ferramentas e sistemas citados. **Não são cobertos pela licença MIT do ViegaPost**: pertencem aos respectivos autores, e o ViegaPost só os disponibiliza para importação, com o nome e a origem de cada um. Se você é autor de um deles e não quer que ele seja distribuído aqui, abra uma *issue* e ele sai na versão seguinte.

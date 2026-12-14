@@ -52,6 +52,7 @@ Type: filesandordirs; Name: "{app}\Manutencao"
 Type: filesandordirs; Name: "{app}\Atualizacao"
 Type: filesandordirs; Name: "{app}\Checkup"
 Type: filesandordirs; Name: "{app}\Diagnostico"
+Type: filesandordirs; Name: "{app}\Medicao"
 Type: files; Name: "{app}\ViegaPost.ps1"
 
 [Files]
